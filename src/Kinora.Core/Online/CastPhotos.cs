@@ -93,12 +93,32 @@ public sealed class CastPhotos(LibraryDatabase db, FileCache people)
             }
             else if (LocalFile(thumb, titleFolder) is { } file)
             {
-                return file;
+                return Cached(file);
             }
         }
         if (titleFolder is not null && LocalFile(Path.Combine(".actors", name.Replace(' ', '_') + ".jpg"), titleFolder) is { } kodi)
-            return kodi;
+            return Cached(kodi);
         return null;
+    }
+
+    /// <summary>
+    /// A copy in the cache of a photo from the library's folders: the folder may be on a disk
+    /// that is slow to wake, the cache is on the local one. Copied again when the file changes.
+    /// </summary>
+    private string Cached(string file)
+    {
+        try
+        {
+            var info = new FileInfo(file);
+            var key = ImageCache.KeyFor(info.FullName, info.Length, info.LastWriteTimeUtc);
+            if (!people.Has(key))
+                people.Save(key, File.ReadAllBytes(info.FullName));
+            return people.PathFor(key);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return file;   // as it is, then
+        }
     }
 
     /// <summary>A file the nfo names, relative to the title's folder or absolute, if it is there.</summary>

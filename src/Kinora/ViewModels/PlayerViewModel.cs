@@ -159,7 +159,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IDisposable
         _request = request;
         _closed = closed;
         Player = NewPlayer();
-        Volume = Math.Clamp(s.Settings.PlayerVolume, 0, 100);
+        Volume = Math.Clamp(s.Settings.PlayerVolume, 0, MostVolume);
         ClearVoices = s.Settings.ClearVoices;
         foreach (var rate in new[] { 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f })
             Speeds.Add(new SpeedChoice(rate, c => SetRate(c.Rate)) { IsSelected = rate == 1 });
@@ -218,8 +218,18 @@ public sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     public string LengthText => LengthMs > 0 ? PlaybackRules.Clock(LengthMs) : "";
     public bool CanSeek => LengthMs > 0;
 
+    /// <summary>As VLC: up to 200%, for the quiet rips; above 100% the sound is amplified.</summary>
+    public const int MostVolume = 200;
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VolumeText), nameof(VolumeTip), nameof(IsLoud))]
     public partial int Volume { get; set; }
+
+    public string VolumeText => $"{Volume}%";
+    public string VolumeTip => $"Volume {Volume}% (↑ ↓; above 100% the sound is amplified)";
+
+    /// <summary>Above 100%: the number turns the accent colour.</summary>
+    public bool IsLoud => Volume > 100;
 
     [ObservableProperty]
     public partial bool IsMuted { get; set; }
@@ -562,7 +572,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     public void ToggleMute() => IsMuted = !IsMuted;
 
-    public void ChangeVolume(int delta) => Volume = Math.Clamp(Volume + delta, 0, 100);
+    public void ChangeVolume(int delta) => Volume = Math.Clamp(Volume + delta, 0, MostVolume);
 
     partial void OnVolumeChanged(int value)
     {

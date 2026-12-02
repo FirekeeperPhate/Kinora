@@ -84,7 +84,11 @@ public sealed class CastPhotoTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
 
         // A file the nfo names, next to the movie
-        Assert.Equal(Path.Combine(folder, "pacino.jpg"), Plain(await _photos.PhotoAsync(new CastMember { Name = "Al Pacino", Thumb = "pacino.jpg" }, tmdb, folder, ct)));
+        // (copied into the cache: the library may be on a disk that is slow to wake)
+        var pacino = await _photos.PhotoAsync(new CastMember { Name = "Al Pacino", Thumb = "pacino.jpg" }, tmdb, folder, ct);
+        Assert.Equal([8], File.ReadAllBytes(pacino!));
+        Assert.DoesNotContain("Heat (1995)", pacino);
+        Assert.Equal(pacino, await _photos.PhotoAsync(new CastMember { Name = "Al Pacino", Thumb = "pacino.jpg" }, tmdb, folder, ct));
         // A web address in the nfo: downloaded once, then from the cache
         var web = new CastMember { Name = "Ashley Judd", Thumb = "https://example.org/judd.jpg" };
         var file = await _photos.PhotoAsync(web, tmdb, folder, ct);
@@ -92,7 +96,7 @@ public sealed class CastPhotoTests : IDisposable
         Assert.Equal(file, await _photos.PhotoAsync(web, tmdb, folder, ct));
         Assert.Single(_downloads, d => d.Contains("judd"));
         // Kodi's .actors folder
-        Assert.Equal(Path.Combine(folder, ".actors", "Val_Kilmer.jpg"), Plain(await _photos.PhotoAsync(new CastMember { Name = "Val Kilmer" }, tmdb, folder, ct)));
+        Assert.Equal([7], File.ReadAllBytes((await _photos.PhotoAsync(new CastMember { Name = "Val Kilmer" }, tmdb, folder, ct))!));
         // A Jellyfin path on another computer: skipped, TMDB's photo instead
         var jellyfin = new CastMember { Name = "Tom Sizemore", Thumb = @"C:\ProgramData\Jellyfin-not-here\People\T\Tom Sizemore\folder.jpg" };
         Assert.Equal([1, 2, 3], File.ReadAllBytes((await _photos.PhotoAsync(jellyfin, tmdb, folder, ct))!));
@@ -116,10 +120,8 @@ public sealed class CastPhotoTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
 
         // The first title in the order given that has one: the nfo's file, or Kodi's
-        Assert.Equal(Path.Combine(named, "pacino.jpg"),
-                     Plain(await _photos.LibraryPhotoAsync("Al Pacino", [(null, none), ("pacino.jpg", named), (null, kodi)], ct)));
-        Assert.Equal(Path.Combine(kodi, ".actors", "Al_Pacino.jpg"),
-                     Plain(await _photos.LibraryPhotoAsync("Al Pacino", [(null, none), (null, kodi), ("pacino.jpg", named)], ct)));
+        Assert.Equal([8], File.ReadAllBytes((await _photos.LibraryPhotoAsync("Al Pacino", [(null, none), ("pacino.jpg", named), (null, kodi)], ct))!));
+        Assert.Equal([7], File.ReadAllBytes((await _photos.LibraryPhotoAsync("Al Pacino", [(null, none), (null, kodi), ("pacino.jpg", named)], ct))!));
         // A web address in an nfo: downloaded once, as for the cast row
         var web = await _photos.LibraryPhotoAsync("Al Pacino", [("https://example.org/pacino.jpg", null)], ct);
         Assert.Equal([4, 5, 6], File.ReadAllBytes(web!));
@@ -144,5 +146,4 @@ public sealed class CastPhotoTests : IDisposable
         Assert.Null(nfo.Actors[1].Thumb);
     }
 
-    private static string? Plain(string? path) => path is null ? null : Kinora.Core.ExactPath.Display(path);
 }

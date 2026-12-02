@@ -161,55 +161,37 @@ public partial class MovieDetailViewModel : ViewModelBase, IDisposable
             if (Movie.FanartFile is { } fanart)
             {
                 var full = RelPath.ToIo(_root.Path, fanart);
-                Backdrop = await Load(() =>
-                {
-                    var info = new FileInfo(full);
-                    if (!info.Exists)
-                        return null;
-                    var cacheKey = ImageCache.KeyFor(full, info.Length, info.LastWriteTimeUtc);
-                    return _s.Backdrops.Ensure(cacheKey, full) ? new Bitmap(_s.Backdrops.PathFor(cacheKey)) : null;
-                });
+                Backdrop = await Load(() => _s.Pictures.LocalBackdrop(full) is { } file ? new Bitmap(file) : null);
             }
             if (Movie.LogoFile is { } logo)
             {
+                // From the cache too: the folder may be on a disk that is slow to wake
                 var full = RelPath.ToIo(_root.Path, logo);
-                Logo = await Load(() =>
-                {
-                    if (!File.Exists(full))
-                        return null;
-                    using var stream = File.OpenRead(full);
-                    return Bitmap.DecodeToWidth(stream, 800);
-                });
+                Logo = await Load(() => DecodeLogo(_s.Pictures.LocalLogo(full)));
             }
         }
 
         // Pictures the folder lacks, from TMDB (downloaded once, then from the cache)
-        if (Backdrop is null && Movie.OnlineFanart is { } onlineFanart)
-        {
-            var fanartKey = ImageCache.KeyForOnline(onlineFanart);
-            if (!_s.Backdrops.Has(fanartKey) && await TmdbImages.DownloadAsync(onlineFanart, "w1280", CancellationToken.None) is { } bytes)
-                await Task.Run(() => _s.Backdrops.EnsureFromBytes(fanartKey, bytes));
-            Backdrop = await Load(() => _s.Backdrops.Has(fanartKey) ? new Bitmap(_s.Backdrops.PathFor(fanartKey)) : null);
-        }
-        if (Logo is null && Movie.OnlineLogo is { } onlineLogo)
-        {
-            var logoKey = ImageCache.KeyForOnline(onlineLogo);
-            if (!_s.Logos.Has(logoKey) && await TmdbImages.DownloadAsync(onlineLogo, "w500", CancellationToken.None) is { } bytes)
-                _s.Logos.Save(logoKey, bytes);
-            Logo = await Load(() =>
-            {
-                if (!_s.Logos.Has(logoKey))
-                    return null;
-                using var stream = File.OpenRead(_s.Logos.PathFor(logoKey));
-                return Bitmap.DecodeToWidth(stream, 800);
-            });
-        }
+        if (Backdrop is null && Movie.OnlineFanart is { } onlineFanart
+            && await _s.Pictures.OnlineBackdropAsync(onlineFanart, CancellationToken.None) is { } fanartFile)
+            Backdrop = await Load(() => new Bitmap(fanartFile));
+        if (Logo is null && Movie.OnlineLogo is { } onlineLogo
+            && await _s.Pictures.OnlineLogoAsync(onlineLogo, CancellationToken.None) is { } logoFile)
+            Logo = await Load(() => DecodeLogo(logoFile));
 
         if (Backdrop is null && Poster is not null && !_disposed)
         {
             BackdropIsPoster = true;
             Backdrop = Poster;
         }
+    }
+
+    private static Bitmap? DecodeLogo(string? file)
+    {
+        if (file is null)
+            return null;
+        using var stream = File.OpenRead(file);
+        return Bitmap.DecodeToWidth(stream, 800);
     }
 
     /// <summary>Loads off the UI thread, with a deadline (the NAS may be asleep).</summary>

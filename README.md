@@ -33,6 +33,12 @@ engine), or, if you prefer, in the player the OS associates with it. Windows, Li
 - **Fast on a NAS**: the library opens from a local SQLite database and a local cache of resized
   posters, never touching the share. A scan enters only the folders whose time changed; a full
   scan reads them all. 472 movies on a NAS: first scan 8.5 s (posters included), the next 0.1 s.
+- **Every page's pictures in the cache**: a scan keeps only the posters, the rest is cached when a
+  page first opens. **Scan → Save every page's pictures to the cache** does it for every title at
+  once: backdrops and logos (the folder's or TMDB's), the actors' photos (the folder's, Kodi's
+  `.actors`, the nfo's or TMDB's), the episodes' pictures. A page then opens from the local disk,
+  even when the library is on a drive that is slow to wake. Run it again after adding titles:
+  what is there already is only looked at.
 - **Offline-safe**: a root that doesn't answer (NAS asleep or off) deletes nothing; its movies are
   marked offline.
 - **Watched** flags survive rescans, and a movie moved outside Kinora keeps it (by IMDb/TMDB id).
@@ -147,8 +153,8 @@ decoding, 4K and HDR included: a 4K HDR10 HEVC movie from the NAS takes 7% of on
 controls sit over it and go away after three seconds without moving the mouse.
 
 - Play/pause, back 10 s, forward 30 s (both can be changed in Settings → Playback), the seek bar,
-  volume and mute, full screen; the audio track and the subtitles (the ones in the file and the
-  `.srt` files next to it) from two panels; the chapters of the file, the speed (0.5× to 2×) and the
+  volume (up to 200%, as VLC: above 100% the sound is amplified, for the quiet rips) and mute,
+  full screen; the audio track and the subtitles (the ones in the file and the `.srt` files next to it) from two panels; the chapters of the file, the speed (0.5× to 2×) and the
   zoom, and a pin that keeps the window over the others.
 - **Zoom** (in the speed menu, or Z): Fit shows the whole picture, Fill covers the window and cuts
   what spills over, 16:9 and 4:3 force that shape on a video that comes out squeezed. It lasts for
@@ -352,7 +358,9 @@ sources: the repository lives in a synced folder.
 
 Kinora's data (database, settings, picture cache) is in `%LOCALAPPDATA%\Kinora`,
 `~/.local/share/Kinora` or `~/Library/Application Support/Kinora`. Set `KINORA_DATA` to use
-another folder, e.g. to try things without touching the real library.
+another folder, e.g. to try things without touching the real library. The pictures are in its
+`cache` folder: `posters`, `backdrops`, `logos`, `stills` (episodes) and `people`, all made when
+Kinora starts.
 
 The icon is drawn by `tools/IconMaker`:
 

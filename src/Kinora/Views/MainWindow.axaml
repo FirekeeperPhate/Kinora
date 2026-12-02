@@ -245,6 +245,8 @@
                                 <MenuFlyout Placement="BottomEdgeAlignedRight">
                                     <MenuItem Header="Full scan (read every folder again)" Command="{Binding FullScanCommand}" />
                                     <MenuItem Header="Download missing metadata from TMDB" Command="{Binding FetchMissingCommand}" />
+                                    <MenuItem Header="Save every page's pictures to the cache" Command="{Binding CachePicturesCommand}"
+                                              ToolTip.Tip="Backdrops, logos, actors' photos and episode pictures, for every title: pages then open without reading the library's disk for them" />
                                     <MenuItem Header="{Binding SyncMenuText}" Command="{Binding SyncMediaServerCommand}" IsVisible="{Binding HasMediaServer}" />
                                     <MenuItem Header="Check TV shows for new episodes" Command="{Binding CheckEpisodesCommand}" />
                                 </MenuFlyout>

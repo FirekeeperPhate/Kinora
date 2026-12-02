@@ -112,6 +112,51 @@ public partial class MainWindowViewModel
                      .ToList();
     }
 
+    /// <summary>
+    /// From the Scan menu: every picture the pages show into the cache (backdrops, logos, the
+    /// actors' photos, the episodes' pictures), so that a page of a library on a slow disk opens
+    /// without reading it for them. What is in the cache already is only looked at.
+    /// </summary>
+    [RelayCommand]
+    private async Task CachePictures()
+    {
+        if (IsScanning)
+            return;
+        var available = _roots.Values.Where(r => !_unavailable.Contains(r.Id)).ToList();
+        if (available.Count == 0)
+        {
+            ShowStatusFor("No library folder can be reached now.", 10);
+            return;
+        }
+        IsScanning = true;
+        ScanIndeterminate = true;
+        _statusVersion++;
+        ScanStatus = "Saving the pages' pictures…";
+        _scanCts = new CancellationTokenSource();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Core.Imaging.WarmResult result;
+        try
+        {
+            using var tmdb = _s.CreateTmdbClient();
+            var progress = new Progress<Core.Imaging.WarmProgress>(p =>
+            {
+                ScanIndeterminate = p.Total == 0;
+                ScanProgress = p.Total == 0 ? 0 : 100.0 * p.Done / p.Total;
+                ScanStatus = p.Title.Length > 0 ? $"Saving pictures  {p.Done:N0} of {p.Total:N0}  ·  {p.Title}" : "Saving pictures…";
+            });
+            var token = _scanCts.Token;
+            result = await Task.Run(() => _s.Warmer.WarmAsync(available, tmdb, progress, token));
+        }
+        finally
+        {
+            IsScanning = false;
+            _scanCts.Dispose();
+            _scanCts = null;
+        }
+        var what = $"{Format.Count(result.Titles, "title", "titles")}, {Format.Count(result.Pictures, "picture", "pictures")} in the cache";
+        ShowStatusFor(result.Cancelled ? $"Pictures: stopped after {what}" : $"Pictures saved: {what} ({watch.Elapsed.TotalSeconds:0} s)", 12);
+    }
+
     private int CollectionCount() => MovieCollections.Group(_movies, c => c.Movie).Count;
 
     /// <summary>

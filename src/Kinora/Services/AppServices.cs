@@ -45,8 +45,27 @@ public sealed class AppServices
     /// <summary>Radarr and Sonarr, told when Kinora deletes a title.</summary>
     public Kinora.Core.Arr.ArrLink Arr { get; }
 
+    /// <summary>The pages' backdrops, logos and episode pictures, from the cache.</summary>
+    public PagePictures Pictures { get; }
+
+    /// <summary>All the pages' pictures into the cache at once (the Scan menu).</summary>
+    public PictureWarmer Warmer { get; }
+
     public AppServices()
     {
+        // All the cache folders from the start, also those filled only when a page asks (people):
+        // a folder that appears later looks missing
+        foreach (var dir in new[] { AppPaths.PosterCache, AppPaths.BackdropCache, AppPaths.LogoCache, AppPaths.StillCache, AppPaths.PeopleCache })
+        {
+            try
+            {
+                Directory.CreateDirectory(dir);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // made again when something is saved there
+            }
+        }
         PosterLoader = new PosterLoader(Posters);
         Scanner = new MovieScanner(Database, Posters);
         Fetcher = new MetadataFetcher(Database, Scanner, Posters);
@@ -57,6 +76,8 @@ public sealed class AppServices
         CastPhotos = new CastPhotos(Database, People);
         Imdb = new ImdbRatings(Database, AppPaths.ImdbRatings);
         Arr = new Kinora.Core.Arr.ArrLink(Settings);
+        Pictures = new PagePictures(Backdrops, Logos, Stills);
+        Warmer = new PictureWarmer(Database, Pictures, CastPhotos);
     }
 
     /// <summary>Null without a key: Kinora then works with the folders alone.</summary>

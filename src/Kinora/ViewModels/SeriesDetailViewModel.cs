@@ -390,29 +390,15 @@ public partial class SeriesDetailViewModel : ViewModelBase, IDisposable
 
     private async Task<Bitmap?> MakeThumb(EpisodeRow row, CancellationToken ct)
     {
-        string? key = null;
+        string? file = null;
         if (row.Episode?.ThumbFile is { } local && _root is not null && !_rootUnavailable)
-        {
-            var info = new FileInfo(RelPath.ToIo(_root.Path, local));
-            if (info.Exists)
-            {
-                key = ImageCache.KeyFor(info.FullName, info.Length, info.LastWriteTimeUtc);
-                if (!_s.Stills.Ensure(key, info.FullName))
-                    key = null;
-            }
-        }
+            file = _s.Pictures.LocalStill(RelPath.ToIo(_root.Path, local));
         var still = row.Episode?.OnlineStill ?? row.Missing?.StillPath;
-        if (key is null && still is not null)
-        {
-            key = ImageCache.KeyForOnline(still);
-            if (!_s.Stills.Has(key) && await TmdbImages.DownloadAsync(still, "w300", ct) is { } bytes)
-                _s.Stills.EnsureFromBytes(key, bytes);
-            if (!_s.Stills.Has(key))
-                key = null;
-        }
-        if (key is null)
+        if (file is null && still is not null)
+            file = await _s.Pictures.OnlineStillAsync(still, ct);
+        if (file is null)
             return null;
-        await using var stream = File.OpenRead(_s.Stills.PathFor(key));
+        await using var stream = File.OpenRead(file);
         return Bitmap.DecodeToWidth(stream, 320);
     }
 
@@ -426,52 +412,34 @@ public partial class SeriesDetailViewModel : ViewModelBase, IDisposable
             if (Series.FanartFile is { } fanart)
             {
                 var full = RelPath.ToIo(_root.Path, fanart);
-                Backdrop = await Load(() =>
-                {
-                    var info = new FileInfo(full);
-                    if (!info.Exists)
-                        return null;
-                    var cacheKey = ImageCache.KeyFor(full, info.Length, info.LastWriteTimeUtc);
-                    return _s.Backdrops.Ensure(cacheKey, full) ? new Bitmap(_s.Backdrops.PathFor(cacheKey)) : null;
-                });
+                Backdrop = await Load(() => _s.Pictures.LocalBackdrop(full) is { } file ? new Bitmap(file) : null);
             }
             if (Series.LogoFile is { } logo)
             {
+                // From the cache too: the folder may be on a disk that is slow to wake
                 var full = RelPath.ToIo(_root.Path, logo);
-                Logo = await Load(() =>
-                {
-                    if (!File.Exists(full))
-                        return null;
-                    using var stream = File.OpenRead(full);
-                    return Bitmap.DecodeToWidth(stream, 800);
-                });
+                Logo = await Load(() => DecodeLogo(_s.Pictures.LocalLogo(full)));
             }
         }
-        if (Backdrop is null && Series.OnlineFanart is { } onlineFanart)
-        {
-            var fanartKey = ImageCache.KeyForOnline(onlineFanart);
-            if (!_s.Backdrops.Has(fanartKey) && await TmdbImages.DownloadAsync(onlineFanart, "w1280", CancellationToken.None) is { } bytes)
-                await Task.Run(() => _s.Backdrops.EnsureFromBytes(fanartKey, bytes));
-            Backdrop = await Load(() => _s.Backdrops.Has(fanartKey) ? new Bitmap(_s.Backdrops.PathFor(fanartKey)) : null);
-        }
-        if (Logo is null && Series.OnlineLogo is { } onlineLogo)
-        {
-            var logoKey = ImageCache.KeyForOnline(onlineLogo);
-            if (!_s.Logos.Has(logoKey) && await TmdbImages.DownloadAsync(onlineLogo, "w500", CancellationToken.None) is { } bytes)
-                _s.Logos.Save(logoKey, bytes);
-            Logo = await Load(() =>
-            {
-                if (!_s.Logos.Has(logoKey))
-                    return null;
-                using var stream = File.OpenRead(_s.Logos.PathFor(logoKey));
-                return Bitmap.DecodeToWidth(stream, 800);
-            });
-        }
+        if (Backdrop is null && Series.OnlineFanart is { } onlineFanart
+            && await _s.Pictures.OnlineBackdropAsync(onlineFanart, CancellationToken.None) is { } fanartFile)
+            Backdrop = await Load(() => new Bitmap(fanartFile));
+        if (Logo is null && Series.OnlineLogo is { } onlineLogo
+            && await _s.Pictures.OnlineLogoAsync(onlineLogo, CancellationToken.None) is { } logoFile)
+            Logo = await Load(() => DecodeLogo(logoFile));
         if (Backdrop is null && Poster is not null && !_disposed)
         {
             BackdropIsPoster = true;
             Backdrop = Poster;
         }
+    }
+
+    private static Bitmap? DecodeLogo(string? file)
+    {
+        if (file is null)
+            return null;
+        using var stream = File.OpenRead(file);
+        return Bitmap.DecodeToWidth(stream, 800);
     }
 
     private async Task<Bitmap?> Load(Func<Bitmap?> load)

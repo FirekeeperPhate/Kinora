@@ -41,6 +41,10 @@
                 <Style Selector="TextBlock">
                     <Setter Property="Foreground" Value="White" />
                 </Style>
+                <Style Selector="TextBlock.loud">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </Style>
                 <Style Selector="Button.player, DropDownButton.player, ToggleButton.player">
                     <Setter Property="Background" Value="Transparent" />
                     <Setter Property="Foreground" Value="White" />
@@ -369,8 +373,14 @@
                                 <Path Classes="icon" Data="{x:Static k:Icons.Muted}" IsVisible="{Binding IsMuted}" />
                             </Panel>
                         </Button>
-                        <Slider Grid.Column="11" Width="110" Minimum="0" Maximum="100" VerticalAlignment="Center" Margin="2,0,10,0"
-                                Value="{Binding Volume}" ToolTip.Tip="Volume (↑ ↓)" />
+                        <StackPanel Grid.Column="11" Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,10,0" Spacing="6">
+                            <!-- 0 to 200%, as VLC; the mark is 100% -->
+                            <Slider Width="150" Minimum="0" Maximum="200" VerticalAlignment="Center"
+                                    Ticks="100" TickPlacement="BottomRight" IsSnapToTickEnabled="False"
+                                    Value="{Binding Volume}" ToolTip.Tip="{Binding VolumeTip}" />
+                            <TextBlock Text="{Binding VolumeText}" VerticalAlignment="Center" MinWidth="38" FontSize="12"
+                                       Classes.loud="{Binding IsLoud}" />
+                        </StackPanel>
                         <ToggleButton Grid.Column="12" Classes="player" IsChecked="{Binding IsOnTop}" ToolTip.Tip="Keep the window over the others (T)">
                             <Path Classes="icon" Data="{x:Static k:Icons.Pin}" />
                         </ToggleButton>
