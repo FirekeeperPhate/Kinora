@@ -66,6 +66,12 @@ engine), or, if you prefer, in the player the OS associates with it. Windows, Li
   year and all of it add up to ("This year 84 movies, 168 h"). A title goes in when the player gets
   to its end or you mark that one title watched (marking a folder or a season isn't watching it);
   unmarked within a day, it comes out. The first sync with Emby or Jellyfin brings their dates.
+- **Statistics**, in the sidebar above Settings: what the library holds (movies, shows, episodes,
+  their size and hours, what is watched and how long the rest lasts, each folder), its quality
+  (resolution, HDR, video codec and sound, for movies and episodes apart), what is in it (decades,
+  genres, directors, actors, countries, the average rating and the best rated) and what was watched
+  (this year and in all, the last twelve months hour by hour, the shows watched most, the movies
+  watched again). Counted from the library's database when the page opens: no file is read.
 - A movie's page ends with **Related in your library** (the rest of its collection, the other movies
   of its directors, those with two of its leading actors) and **Similar**: what TMDB recommends after
   it, the ones you have first; the others, dimmed, open on TMDB. Asked when the page opens, kept a month.

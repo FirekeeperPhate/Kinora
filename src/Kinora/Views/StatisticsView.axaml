@@ -1,0 +1,134 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Kinora.ViewModels"
+             xmlns:k="using:Kinora"
+             x:Class="Kinora.Views.StatisticsView"
+             x:DataType="vm:StatisticsViewModel"
+             Background="{DynamicResource AppBackground}">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBackground}" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="18,14" />
+            <Setter Property="Margin" Value="0,0,14,14" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:StatTile">
+            <Border Classes="card" Width="300" MinHeight="104">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Value}" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Detail}" Classes="subtle" FontSize="13" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+        <DataTemplate DataType="vm:StatList">
+            <Border Classes="card" Width="460">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" />
+                    <ItemsControl ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:StatLine">
+                                <Grid ColumnDefinitions="*,150,Auto" ToolTip.Tip="{Binding Label}">
+                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <Border Grid.Column="1" Height="8" CornerRadius="4" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                            Width="{Binding BarWidth}" Background="{DynamicResource AccentBrush}" Opacity="0.8" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Value}" Classes="subtle" FontSize="13" VerticalAlignment="Center"
+                                               MinWidth="96" TextAlignment="Right" Margin="10,0,0,0" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}" Classes="subtle" FontSize="13" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="Page" Margin="48,22,34,48" Spacing="14" HorizontalAlignment="Left">
+            <Button Classes="pill" Command="{Binding BackCommand}" HorizontalAlignment="Left" ToolTip.Tip="Back (Esc)" Padding="12,8,16,8">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path Classes="icon" Data="{x:Static k:Icons.Back}" Width="14" Height="14" />
+                    <TextBlock Text="Back" />
+                </StackPanel>
+            </Button>
+
+            <StackPanel Spacing="4" Margin="0,12,0,0">
+                <TextBlock Text="Statistics" FontSize="34" FontWeight="Bold" />
+                <TextBlock Text="{Binding Summary}" Classes="subtle" TextWrapping="Wrap" />
+            </StackPanel>
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" Width="200" HorizontalAlignment="Left" />
+
+            <StackPanel Spacing="14" IsVisible="{Binding HasLibrary}">
+                <TextBlock Classes="section" Text="Library" Margin="0,12,0,0" />
+                <ItemsControl ItemsSource="{Binding LibraryTiles}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding LibraryLists}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <TextBlock Classes="section" Text="Quality" Margin="0,12,0,0" IsVisible="{Binding HasQuality}" />
+                <ItemsControl ItemsSource="{Binding QualityLists}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <TextBlock Classes="section" Text="What's in it" Margin="0,12,0,0" />
+                <ItemsControl ItemsSource="{Binding ContentTiles}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding ContentLists}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <TextBlock Classes="section" Text="Watching" Margin="0,12,0,0" />
+                <TextBlock Text="{Binding WatchNote}" Classes="subtle" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding WatchTiles}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <Border Classes="card" HorizontalAlignment="Left" IsVisible="{Binding HasHistory}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Hours watched, month by month" FontWeight="SemiBold" FontSize="15" />
+                        <ItemsControl ItemsSource="{Binding Months}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="6" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MonthBar">
+                                    <StackPanel Width="52" Spacing="4" ToolTip.Tip="{Binding Tip}" Background="Transparent">
+                                        <Panel Height="140">
+                                            <StackPanel VerticalAlignment="Bottom" Spacing="3">
+                                                <TextBlock Text="{Binding Value}" Classes="subtle" FontSize="12" HorizontalAlignment="Center" />
+                                                <Border Height="{Binding BarHeight}" Width="26" CornerRadius="4,4,0,0"
+                                                        Background="{DynamicResource AccentBrush}" Opacity="0.8" HorizontalAlignment="Center" />
+                                            </StackPanel>
+                                        </Panel>
+                                        <TextBlock Text="{Binding Label}" FontSize="12" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <ItemsControl ItemsSource="{Binding WatchLists}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

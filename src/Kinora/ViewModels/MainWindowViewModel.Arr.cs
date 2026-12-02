@@ -75,6 +75,7 @@ public partial class MainWindowViewModel
         var old = Calendar;
         Calendar = new CalendarViewModel(this, _s);
         old?.Dispose();
+        CloseStatistics();
         CloseDetail();
         ClosePerson();
     }
