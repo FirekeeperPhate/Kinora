@@ -11,6 +11,12 @@
             <Setter Property="FontSize" Value="22" />
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
+        <!-- The cards' names apart from their lines (issue 13) -->
+        <Style Selector="TextBlock.cardtitle">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Foreground" Value="{DynamicResource SubtleText}" />
+        </Style>
         <Style Selector="Border.card">
             <Setter Property="Background" Value="{DynamicResource SurfaceBackground}" />
             <Setter Property="CornerRadius" Value="12" />
@@ -30,10 +36,11 @@
             </Border>
         </DataTemplate>
         <DataTemplate DataType="vm:StatList">
-            <Border Classes="card" Width="460">
+            <Border Classes="card" Width="{Binding CardWidth}" MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}">
                 <StackPanel Spacing="10">
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" />
-                    <ItemsControl ItemsSource="{Binding Lines}">
+                    <TextBlock Text="{Binding Title}" Classes="cardtitle" />
+                    <!-- One width for the numbers of all the lines, so the bars start at the same place -->
+                    <ItemsControl ItemsSource="{Binding Lines}" Grid.IsSharedSizeScope="True">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Spacing="6" />
@@ -41,10 +48,17 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:StatLine">
-                                <Grid ColumnDefinitions="*,150,Auto" ToolTip.Tip="{Binding Label}">
+                                <Grid ToolTip.Tip="{Binding Label}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Value" />
+                                    </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                    <Border Grid.Column="1" Height="8" CornerRadius="4" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    <Panel Grid.Column="1" Width="{Binding $parent[ItemsControl].((vm:StatList)DataContext).BarColumn}">
+                                        <Border Grid.Column="1" Height="8" CornerRadius="4" HorizontalAlignment="Left" VerticalAlignment="Center"
                                             Width="{Binding BarWidth}" Background="{DynamicResource AccentBrush}" Opacity="0.8" />
+                                    </Panel>
                                     <TextBlock Grid.Column="2" Text="{Binding Value}" Classes="subtle" FontSize="13" VerticalAlignment="Center"
                                                MinWidth="96" TextAlignment="Right" Margin="10,0,0,0" />
                                 </Grid>
@@ -101,7 +115,7 @@
                 </ItemsControl>
                 <Border Classes="card" HorizontalAlignment="Left" IsVisible="{Binding HasHistory}">
                     <StackPanel Spacing="10">
-                        <TextBlock Text="Hours watched, month by month" FontWeight="SemiBold" FontSize="15" />
+                        <TextBlock Text="Hours watched, month by month" Classes="cardtitle" />
                         <ItemsControl ItemsSource="{Binding Months}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>

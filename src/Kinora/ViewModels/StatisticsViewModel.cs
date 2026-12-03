@@ -12,10 +12,24 @@ public sealed record StatTile(string Value, string Label, string Detail);
 /// <summary>A line of a list: its name, its number, a bar as long as its share of the longest.</summary>
 public sealed record StatLine(string Label, string Value, double BarWidth);
 
-/// <summary>A card of lines: "Resolution", "Genres"…</summary>
-public sealed record StatList(string Title, List<StatLine> Lines, string? Note = null)
+/// <summary>A card of lines: "Resolution", "Genres"…; a wide one for long names (folders, titles).</summary>
+public sealed record StatList(string Title, List<StatLine> Lines, string? Note = null, bool Wide = false)
 {
+    /// <summary>Two cards and the gap between them, for a wide one.</summary>
+    public double CardWidth => Wide ? 2 * 460 + 14 : 460;
+
+    /// <summary>The room of the bars: longer in a wide card, so they don't sit far from the names.</summary>
+    public double BarColumn => Wide ? StatisticsViewModel.WideBarMost : StatisticsViewModel.BarMost;
+
+
     public bool HasNote => Note is not null;
+
+    /// <summary>The same list in a wide card, its bars as long in the longer room.</summary>
+    public StatList Widened() => this with
+    {
+        Wide = true,
+        Lines = Lines.Select(l => l with { BarWidth = l.BarWidth * StatisticsViewModel.WideBarMost / StatisticsViewModel.BarMost }).ToList(),
+    };
 }
 
 /// <summary>A column of the months' chart.</summary>
@@ -29,6 +43,7 @@ public partial class StatisticsViewModel : ViewModelBase, IDisposable
 {
     /// <summary>The longest bar of a list, and the tallest of the months.</summary>
     public const double BarMost = 150;
+    public const double WideBarMost = 400;
     public const double MonthMost = 120;
 
     private readonly MainWindowViewModel _owner;
@@ -145,7 +160,7 @@ public partial class StatisticsViewModel : ViewModelBase, IDisposable
         [
             new StatList("Folders, by size", Lines(folders, f => f.Name, f => f.Bytes,
                          f => (f.Kind == Core.Models.LibraryKind.Movies ? Format.Count(f.Titles, "movie", "movies") : Format.Count(f.Episodes, "episode", "episodes"))
-                              + " · " + Format.Size(f.Bytes))),
+                              + " · " + Format.Size(f.Bytes))).Widened(),
         ];
 
         // ---- quality ----
@@ -171,13 +186,13 @@ public partial class StatisticsViewModel : ViewModelBase, IDisposable
         {
             Core.Models.RatingSource.Imdb => "IMDb rating",
             Core.Models.RatingSource.Tmdb => "TMDB rating",
-            _ => "rating",
+            _ => "rating",   // "Best rated, by rating"
         };
         var content = new List<StatTile>();
         if (s.MovieRating is { } mr)
-            content.Add(new StatTile(mr.ToString("0.0", inv), "movies' average", $"by the {ratingName}"));
+            content.Add(new StatTile(mr.ToString("0.0", inv), "movies' average", $"by {ratingName}"));
         if (s.ShowRating is { } sr)
-            content.Add(new StatTile(sr.ToString("0.0", inv), "shows' average", $"by the {ratingName}"));
+            content.Add(new StatTile(sr.ToString("0.0", inv), "shows' average", $"by {ratingName}"));
         ContentTiles = content;
         var lists = new List<StatList>();
         if (s.MovieDecades.Count > 0) lists.Add(Counts("Movies by decade", s.MovieDecades, "movie", "movies"));
@@ -187,8 +202,8 @@ public partial class StatisticsViewModel : ViewModelBase, IDisposable
         if (s.Actors.Count > 0) lists.Add(Counts("Actors", s.Actors, "title", "titles"));
         if (s.Countries.Count > 0) lists.Add(Counts("Countries", s.Countries, "movie", "movies"));
         if (s.TopRated.Count > 0)
-            lists.Add(new StatList($"Best rated, by the {ratingName}",
-                                   Lines(s.TopRated, t => t.Label, t => t.Rating, t => t.Rating.ToString("0.0", inv))));
+            lists.Add(new StatList($"Best rated, by {ratingName}",
+                                   Lines(s.TopRated, t => t.Label, t => t.Rating, t => t.Rating.ToString("0.0", inv))).Widened());
         ContentLists = lists;
 
         // ---- watching ----
@@ -217,7 +232,7 @@ public partial class StatisticsViewModel : ViewModelBase, IDisposable
             : [];
         var watching = new List<StatList>();
         if (s.ShowsFollowed.Count > 0) watching.Add(Counts("Shows watched most", s.ShowsFollowed, "episode", "episodes"));
-        if (s.Rewatched.Count > 0) watching.Add(Counts("Movies watched again", s.Rewatched, "time", "times"));
+        if (s.Rewatched.Count > 0) watching.Add(Counts("Movies watched again", s.Rewatched, "time", "times").Widened());
         WatchLists = watching;
     }
 
