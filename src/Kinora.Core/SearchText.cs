@@ -14,31 +14,57 @@ public static class SearchText
         if (string.IsNullOrEmpty(text))
             return "";
 
+        // The words, and whether only punctuation stood before each ("V/H/S") or a space
+        var words = new List<(string Word, bool AfterPunctuation)>();
         var decomposed = text.Normalize(NormalizationForm.FormD);
-        var sb = new StringBuilder(decomposed.Length);
-        var lastWasSpace = true;
+        var word = new StringBuilder();
+        var sawSpace = false;
+        var sawPunctuation = false;
+        void EndWord()
+        {
+            if (word.Length == 0)
+                return;
+            words.Add((word.ToString(), sawPunctuation && !sawSpace));
+            word.Clear();
+            sawSpace = sawPunctuation = false;
+        }
         foreach (var c in decomposed)
         {
-            var category = CharUnicodeInfo.GetUnicodeCategory(c);
-            if (category == UnicodeCategory.NonSpacingMark)
+            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
                 continue;
             if (char.IsLetterOrDigit(c))
             {
-                sb.Append(char.ToLowerInvariant(c));
-                lastWasSpace = false;
+                word.Append(char.ToLowerInvariant(c));
             }
             else if (c is '\'' or '’')
             {
                 // "Assassin's" should match "assassins"
             }
-            else if (!lastWasSpace)
+            else
             {
-                sb.Append(' ');
-                lastWasSpace = true;
+                EndWord();
+                if (char.IsWhiteSpace(c))
+                    sawSpace = true;
+                else
+                    sawPunctuation = true;
             }
         }
-        return sb.ToString().TrimEnd();
+        EndWord();
+
+        // An initialism is one word: "V/H/S" is "vhs", "S.W.A.T." is "swat", "E.T." is "et",
+        // as one would type them; "X-Men" stays "x men", a letter and a word
+        var sb = new StringBuilder(decomposed.Length);
+        for (var i = 0; i < words.Count; i++)
+        {
+            var joined = i > 0 && words[i].AfterPunctuation && IsLetter(words[i].Word) && IsLetter(words[i - 1].Word);
+            if (i > 0 && !joined)
+                sb.Append(' ');
+            sb.Append(words[i].Word);
+        }
+        return sb.ToString();
     }
+
+    private static bool IsLetter(string word) => word.Length == 1 && char.IsLetter(word[0]);
 
     /// <summary>
     /// How well a title answers a search, best first, so that a short title isn't lost among

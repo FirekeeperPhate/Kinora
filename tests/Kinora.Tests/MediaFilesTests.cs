@@ -75,7 +75,24 @@ public class MediaFilesTests
     [InlineData("Amélie", "amelie")]
     [InlineData("Spider-Man: No Way Home", "spider man no way home")]
     [InlineData("Assassin's Creed", "assassins creed")]
+    [InlineData("V/H/S/94", "vhs 94")]
+    [InlineData("V/H/S: Viral", "vhs viral")]
+    [InlineData("S.W.A.T.", "swat")]
+    [InlineData("E.T. the Extra-Terrestrial", "et the extra terrestrial")]
+    [InlineData("A.I. Artificial Intelligence", "ai artificial intelligence")]
+    [InlineData("X-Men", "x men")]
+    [InlineData("Rock 'n' Roll High School", "rock n roll high school")]
     public void Search_text(string text, string normalized) => Assert.Equal(normalized, SearchText.Normalize(text));
+
+    [Theory]
+    [InlineData("VHS")]
+    [InlineData("V/H/S")]
+    [InlineData("v.h.s")]
+    public void An_initialism_is_found_however_it_is_typed(string query)
+    {
+        string[] titles = ["V/H/S", "V/H/S/2", "V/H/S: Viral", "V/H/S/94", "V/H/S/99", "V/H/S/Beyond"];
+        Assert.All(titles, t => Assert.True(SearchText.Matches(SearchText.Normalize(t), SearchText.Normalize(query)), t));
+    }
 
     [Fact]
     public void Titles_sort_without_the_article_in_front_unless_asked_to_keep_it()
