@@ -126,6 +126,23 @@ public class MediaFilesTests
         Assert.Equal(3, Rank("her", "Heat"));   // found in the cast, not in the title
     }
 
+    [Theory]
+    [InlineData("spiderman", "Spider-Man: No Way Home", true)]
+    [InlineData("walle", "WALL·E", true)]
+    [InlineData("xmen", "X-Men: First Class", true)]
+    [InlineData("her", "The River", false)]                 // across a space only from where a word begins
+    [InlineData("fast and furious", "Fast & Furious", true)]
+    [InlineData("fast & furious", "Fast and Furious", true)]
+    [InlineData("rocky 2", "Rocky II", true)]
+    [InlineData("rocky ii", "Rocky 2", true)]
+    [InlineData("godfather 3", "The Godfather Part III", true)]
+    [InlineData("rocky 4", "Rocky II", false)]
+    [InlineData("hawaii 2", "Hawaii", false)]               // "ii" only as a word of its own
+    [InlineData("v vendetta", "V for Vendetta", true)]
+    [InlineData("seven", "Se7en", false)]                   // a number inside a word: no rule for it
+    public void Search_finds_the_other_ways_of_writing_a_title(string query, string title, bool found) =>
+        Assert.Equal(found, SearchText.Matches(SearchText.Normalize(title), SearchText.Normalize(query)));
+
     [Fact]
     public void Search_matches_every_word_anywhere()
     {

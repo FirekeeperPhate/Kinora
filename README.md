@@ -43,8 +43,9 @@ engine), or, if you prefer, in the player the OS associates with it. Windows, Li
   marked offline.
 - **Watched** flags survive rescans, and a movie moved outside Kinora keeps it (by IMDb/TMDB id).
 - Search across title, original title, year, director, collection and cast; accents and
-  punctuation don't matter, and "vhs" finds "V/H/S" (and "swat" "S.W.A.T."). What is called just that comes first, then what begins with it, so "Her"
-  isn't lost among "Others" and "Sherlock". Sort by title, year, date added, rating;
+  punctuation don't matter, and "vhs" finds "V/H/S" (and "swat" "S.W.A.T."), "spiderman"
+  "Spider-Man", "&" and "and" are the same, as are "Rocky 2" and "Rocky II". What is called
+  just that comes first, then what begins with it, so "Her" isn't lost among "Others" and "Sherlock". Sort by title, year, date added, rating;
   by title "The Matrix" goes under M, or under T if you untick that in Settings → Library.
 - **Filters** in the toolbar: resolution, HDR, decade, rating, collection (for shows decade and
   rating), and only unwatched, which works in any view (a genre, a folder) and stays on from one
@@ -59,7 +60,7 @@ engine), or, if you prefer, in the player the OS associates with it. Windows, Li
   with the size, the resolution and the folder of each copy.
 - **Needs attention**, in the sidebar when there is something in it: titles without a poster or a
   plot, movies loose in the root, episode files without season and number, the same episode twice,
-  and the folders where the last scan found no video (a click opens one).
+  titles whose folder has no word of the title (a wrong nfo, or a wrong match), and the folders where the last scan found no video (a click opens one).
 - **Random** offers something not seen yet from the current view and its filters; **Another one** on
   its page doesn't come back to a title already offered until the others have all been.
 - **History**, in the sidebar: what you watched and when, the last viewing first, with what this

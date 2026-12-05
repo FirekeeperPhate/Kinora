@@ -198,6 +198,33 @@ public sealed class LibraryCareTests : IDisposable
         Assert.Equal(["no episodes in the folder"], LibraryHealth.Problems(show, []));
     }
 
+    [Theory]
+    [InlineData("VHS (2012)", "Adele", null, true)]                       // an nfo that belongs to another title
+    [InlineData("Movies/VHS 2", "Baku Diaries", null, true)]
+    [InlineData("VHS (2012)", "V/H/S", null, false)]
+    [InlineData("Spiderman (2002)", "Spider-Man", null, false)]
+    [InlineData("Il padrino (1972)", "The Godfather", "Il padrino", false)]   // the original title counts too
+    [InlineData("The.Matrix.1999.1080p.BluRay", "The Matrix", null, false)]
+    [InlineData("Rocky II", "Rocky 2", null, false)]
+    [InlineData("LOTR Fellowship", "The Lord of the Rings: The Fellowship of the Ring", null, false)]
+    [InlineData("Se7en (1995)", "Seven", null, false)]                      // a word with a number in it says nothing
+    [InlineData("1917 (2019)", "1917", null, false)]                        // nothing but numbers: nothing to say
+    [InlineData("M", "Mother", null, false)]
+    [InlineData("The Evil Dead Collection", "Army of Darkness", null, false)]   // a folder that holds several
+    public void A_folder_that_has_no_word_of_the_title_is_pointed_out(string folder, string title, string? original, bool unlike)
+    {
+        Assert.Equal(unlike, LibraryHealth.FolderUnlike(folder, title, original) is not null);
+        var movie = new Movie { Title = title, OriginalTitle = original, ImdbId = "tt1", Folder = folder, Plot = "P", ThumbKey = "k" };
+        Assert.Equal(unlike, LibraryHealth.Problems(movie).Count == 1);
+    }
+
+    [Fact]
+    public void A_show_in_a_folder_of_another_title_is_pointed_out()
+    {
+        var show = new Series { Title = "Adele", TmdbId = "1", Plot = "P", ThumbKey = "k", Folder = "VHS" };
+        Assert.Equal(["the folder \"VHS\" doesn't look like the title"], LibraryHealth.Problems(show, [E(1, 1)]));
+    }
+
     [Fact]
     public async Task The_scan_names_the_folders_without_a_video()
     {
